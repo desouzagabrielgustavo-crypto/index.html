@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Calculadora Bitcoin</title>
+<style>
+body{
+  margin:0;
+  background:#0d151b;
+  font-family:Arial, Helvetica, sans-serif;
+  color:#e5e7eb;
+}
+.box{
+  max-width:520px;
+  margin:auto;
+  padding:20px;
+}
+input, select, button{
+  width:100%;
+  padding:10px;
+  border-radius:8px;
+  border:none;
+  margin-top:8px;
+}
+button{
+  background:#22c55e;
+  color:#022c22;
+  font-weight:bold;
+  cursor:pointer;
+}
+.result{ margin-top:16px; line-height:1.7; }
+</style>
+</head>
+
+<body>
+<div class="box">
+
+<h2>Calculadora de Mineração</h2>
+
+Potência (TH/s)
+<input id="ths" type="number">
+
+Moeda
+<select id="currency">
+  <option value="BRL">Real</option>
+  <option value="USD">Dólar</option>
+</select>
+
+<button onclick="calcular()">Calcular</button>
+
+<div id="res" class="result"></div>
+
+</div>
+
+<script>
+async function calcular(){
+  const ths = parseFloat(document.getElementById("ths").value);
+  const moeda = document.getElementById("currency").value;
+  if(!ths) return;
+
+  const btcResp = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd");
+  const btcUSD = (await btcResp.json()).bitcoin.usd;
+
+  const usdResp = await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL");
+  const usdBRL = parseFloat((await usdResp.json()).USDBRL.bid);
+
+  const netResp = await fetch("https://api.blockchain.info/q/hashrate");
+  const networkEH = (await netResp.text()) / 1000000;
+
+  const networkTH = networkEH * 1000000;
+  const reward = 3.125;
+  const blocks = 144;
+
+  const btcDia = (ths / networkTH) * reward * blocks;
+  const btcSemana = btcDia * 7;
+  const btcMes = btcDia * 30;
+
+  let valorDia, valorSemana, valorMes, simbolo;
+
+  if(moeda === "USD"){
+    valorDia = btcDia * btcUSD;
+    valorSemana = btcSemana * btcUSD;
+    valorMes = btcMes * btcUSD;
+    simbolo = "$ ";
+  } else {
+    valorDia = btcDia * btcUSD * usdBRL;
+    valorSemana = btcSemana * btcUSD * usdBRL;
+    valorMes = btcMes * btcUSD * usdBRL;
+    simbolo = "R$ ";
+  }
+
+  function f(v){ return simbolo + v.toFixed(2); }
+
+  document.getElementById("res").innerHTML =
+    "<b>1 Dia</b><br>" + btcDia.toFixed(8) + " BTC<br>" + f(valorDia) +
+    "<br><br><b>1 Semana</b><br>" + btcSemana.toFixed(8) + " BTC<br>" + f(valorSemana) +
+    "<br><br><b>1 Mês</b><br>" + btcMes.toFixed(8) + " BTC<br>" + f(valorMes);
+}
+</script>
+
+</body>
+</html>
